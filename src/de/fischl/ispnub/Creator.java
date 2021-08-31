@@ -27,7 +27,7 @@ public class Creator {
     public static final int SCRIPT_STARTADDRESS = 0x1000;
     public static final int UC_MEMORY_SIZE = 128 * 1024;
     public static final int TARGET_MEMORY_SIZE = 256 * 1024;
-    public static String VERSION = "1.4";
+    public static String VERSION = "2.0";
     
     public static void main(String[] args) throws IOException {
 
@@ -56,7 +56,7 @@ public class Creator {
         HexFile.read(new InputStreamReader(Creator.class.getResourceAsStream("/res/ispnub_atmega1284p.hex")), mem, 0);
 
         // parse script file
-        System.out.print("Parse script file \"" + args[0] + "\"...");
+        System.out.print("Parse script file \"" + args[0] + "\"...\n");
         int lastpos = ISPScript.parse(args[0], mem, SCRIPT_STARTADDRESS);
         System.out.println(" done.");
         

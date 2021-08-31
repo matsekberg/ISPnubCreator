@@ -1,0 +1,37 @@
+; Programmering av ATmega640 med LAN53 (A380_4.0.hex)
+;
+; Funkar: avrdude -pm640 -c stk500v2 -P /dev/tty.usbmodem1411 -F -u -e
+; -Uflash:w:mt55_108.hex:a -Ulfuse:w:0xFF:m -Uhfuse:w:0xD1:m -Uefuse:w:0xFC:m
+;
+$FUSEHI=0x12
+$FUSELO=0x34
+$FUSEXT=0x56
+
+CONNECT 62500                                ; connect with SCK at low speed
+SPIVERIFY 0x30, 0x00, 0x00, 0x00, 0x1E       ; check signature byte 0x00 (0x1E = manufactured by Atmel)
+SPIVERIFY 0x30, 0x00, 0x01, 0x00, 0x96       ; check signature byte 0x01 (0x96 = 64KB Flash memory)
+SPIVERIFY 0x30, 0x00, 0x02, 0x00, 0x08       ; check signature byte 0x02 (0x08 = ATmega640 device)
+;
+SPIWRITE  0xAC, 0x80, 0x00, 0x00             ; chip erase
+WAIT 20                                      ; wait 200 ms
+;
+SPIWRITE  0xAC, 0xA0, 0x00, $FUSELO          ; write fuse low bits FF
+WAIT 2                                       ; wait 20 ms
+SPIWRITE  0xAC, 0xA8, 0x00, 0xD1             ; write fuse high bits D1
+WAIT 2                                       ; wait 20 ms
+SPIWRITE  0xAC, 0xA4, 0x00, 0xFC             ; write fuse extended bits FC
+WAIT 2                                       ; wait 20 ms
+;
+DISCONNECT                                   ; disconnect SPI...
+WAIT 20                                      ; wait 200 ms
+;
+CONNECT 1000000                              ; ... and reconnect with SCK at high speed
+;
+FLASH res/A380_4.0.hex, 0, 256               ; flash given hex file starting at flash address 0 with pagesize 128 bytes
+WAIT 20                                      ; wait 200 ms
+EEPROM res/A380_4.0_eep.hex, 0, 4            ; flash eeprom starting at address 0 with byte programming
+WAIT 20                                      ; wait 200 ms
+;
+DISCONNECT                                   ; disconnect SPI
+;
+END

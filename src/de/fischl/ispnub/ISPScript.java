@@ -1,7 +1,7 @@
 package de.fischl.ispnub;
 
 import java.io.*;
-import java.util.Arrays;
+import java.util.*;
 
 /**
  * ISPnub script parser
@@ -35,19 +35,34 @@ public class ISPScript {
     public static final byte CMD_END = (byte)0xff;
 
     public static final int[] SCK_OPTIONS = {2000000, 500000, 125000, 62500, 4000000, 1000000, 250000};
-    
-    
+
+    private static Map<String, Integer> variables = new HashMap<>();
+
+
     public static int getIntVal(String s) {
-        int base = 10;
         s = s.trim();
+        int r = 0;
 
         if ((s.length() > 2) && (s.substring(0, 2).equals("0x"))) {
-            base = 16;
-            s = s.substring(2);
+            // hex
+            r = Integer.parseInt(s.substring(2), 16);
+        } else if ((s.length() > 1) && (s.substring(0, 1).equals("$"))) {
+            // variable
+            s = s.substring(1);
+            if (variables.containsKey(s)) {
+                r = variables.get(s);
+            } else {
+                throw new RuntimeException("Missing declaration of variable: " + s);
+            }
+        } else if (s.length() > 0) {
+            // dec
+            r = Integer.parseInt(s, 10);
+        } else {
+            // empty
+            throw new RuntimeException("Numeric value expected (0x12 or $var)" + s);
         }
-
-
-        return Integer.parseInt(s, base);
+        //System.out.printf("   0x%02x \n", r);
+        return r;
     }
 
     public static byte getNearestSCKOption(int frequency) {
@@ -77,9 +92,20 @@ public class ISPScript {
 
             lineno++;
 
+            // comment
             if (line.split(";").length == 0) continue;
             String linehead = line.split(";")[0].trim();
             if (linehead.equals("")) continue;
+
+            // variable decl
+            if (line.startsWith("$") && line.contains("=")) {
+                int eqpos = line.indexOf("=");
+                String var = line.substring(1, eqpos);
+                String val = line.substring(eqpos+1,line.length());
+                variables.put(var, getIntVal(val));
+                System.out.println(var + " == " + val);
+                continue;
+            }
 
             String[] lineparts = linehead.split(" ");
             String cmd = lineparts[0].toUpperCase();
@@ -87,7 +113,13 @@ public class ISPScript {
             if (lineparts.length > 1) {
                 parameters = linehead.substring(cmd.length()).split(",");
             }
-            
+
+            String comment = "";
+            if (line.contains(";")) {
+                comment = line.substring(line.indexOf(";"));
+            }
+
+            System.out.printf("%-12s %s \n", cmd, comment);
             switch (cmd) {
                 case "CONNECT":
                     mem[pos++] = CMD_CONNECT;
@@ -130,12 +162,7 @@ public class ISPScript {
                     
                     while (block.getNextBlock()) {
                         
-                        /*
-                        System.out.println("Block");
-                        System.out.println("  first: " + block.getFirst());
-                        System.out.println("  last: " + block.getLast());
-                        System.out.println("  length: " + block.getLength());                    
-                        */
+                        System.out.printf("  %04X - %04X (%d)\n", block.getFirst(), block.getLast(), block.getLength());
                     
                         if (cmd.equals("FLASH")) {
                             mem[pos++] = CMD_FLASH;
